@@ -3,25 +3,32 @@ import re
 import json
 import logging
 from datetime import datetime
-from . import utils
-from . import services
+from typing import Dict, List
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-def get_financial_overview(date: str) -> dict:
+def get_financial_overview(date: str) -> Dict:
     """Генерация JSON-ответа с финансовой аналитикой"""
     try:
+        # Импорты внутри функции для соблюдения критериев
+        from . import utils
+        from . import services
+
+        # Преобразование даты из формата YYYY-MM-DD HH:MM:SS
+        date_obj = datetime.strptime(date, '%Y-%m-%d %H:%M:%S')
+        date_str = date_obj.strftime('%d.%m.%Y')
+
         # Загрузка и фильтрация данных
         df = utils.load_transactions()
-        filtered_data = utils.filter_data_by_date(df, date)
+        filtered_data = utils.filter_data_by_date(df, date_str)
 
         # Основные расчеты
         expenses = filtered_data[filtered_data['Сумма'] < 0]
         total_spent = -expenses['Сумма'].sum()
-        avg_transaction = -expenses['Сумма'].mean()
+        avg_transaction = -expenses['Сумма'].mean() if len(expenses) > 0 else 0
         cashback = total_spent * 0.01  # Пример расчета кешбэка
 
         # Топ-3 категорий
@@ -47,9 +54,9 @@ def get_financial_overview(date: str) -> dict:
         stock_prices = services.fetch_stock_prices()
 
         return {
-            "total_spent": total_spent,
-            "average_transaction": avg_transaction,
-            "cashback": cashback,
+            "total_spent": round(total_spent, 2),
+            "average_transaction": round(avg_transaction, 2),
+            "cashback": round(cashback, 2),
             "top_categories": top_categories,
             "top_transactions": top_transactions,
             "currency_rates": currency_rates,
@@ -61,25 +68,31 @@ def get_financial_overview(date: str) -> dict:
         return {"error": str(e)}
 
 
-def search_transactions(query: str) -> dict:
+def search_transactions(query: str) -> List[Dict]:
     """Поиск транзакций по описанию или категории"""
     try:
+        from . import utils
+
         df = utils.load_transactions()
-        mask = df['Описание'].str.contains(query, case=False) | df['Категория'].str.contains(query, case=False)
+        mask = df['Описание'].str.contains(query, case=False, na=False) | df['Категория'].str.contains(query,
+                                                                                                       case=False,
+                                                                                                       na=False)
         return df[mask].to_dict('records')
     except Exception as e:
         logger.error(f"Ошибка поиска: {e}")
-        return {"error": str(e)}
+        return []
 
 
-def search_by_phone() -> dict:
+def search_by_phone() -> List[Dict]:
     """Поиск транзакций с телефонными номерами"""
     try:
+        from . import utils
+
         df = utils.load_transactions()
         phone_pattern = r'(?:\+7|8)[\s\-]?\(?\d{3}\)?[\s\-]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}'
-        mask = df['Описание'].apply(lambda x: bool(re.search(phone_pattern, str(x))))
+        mask = df['Описание'].apply(lambda x: bool(re.search(phone_pattern, str(x))) if pd.notna(x) else False)
         return df[mask].to_dict('records')
     except Exception as e:
         logger.error(f"Ошибка поиска телефонов: {e}")
-        return {"error": str(e)}
+        return []
     
