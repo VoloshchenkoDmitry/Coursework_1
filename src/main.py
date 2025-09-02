@@ -1,20 +1,20 @@
-import json
 import logging
 from datetime import datetime
-from . import utils
-from . import views
-from . import services
-from . import reports
+
+from . import reports, services, utils, views
+
 
 # Настройка логирования
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+)
 logger = logging.getLogger(__name__)
 
 
 def display_financial_overview():
-    """Отображение финансового обзора"""
+    """Отображение финансового обзора."""
     try:
-        current_date = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        current_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         logger.info(f"Генерация финансового обзора на {current_date}")
 
         result = views.get_financial_overview(current_date)
@@ -27,19 +27,19 @@ def display_financial_overview():
         print(f"Кешбэк: {result.get('cashback', 0):.2f} руб.")
 
         print("\nТоп-3 категорий расходов:")
-        for category in result.get('top_categories', []):
-            print(f"  - {category['Категория']}: {category['Сумма']:.2f} руб.")
+        for category in result.get("top_categories", []):
+            print(f"  - {category['Категория']}: {category['amount']:.2f} руб.")
 
         print("\nТоп-3 транзакций:")
-        for transaction in result.get('top_transactions', []):
-            print(f"  - {transaction['Описание']}: {transaction['Сумма']:.2f} руб.")
+        for transaction in result.get("top_transactions", []):
+            print(f"  - {transaction['description']}: {transaction['amount']:.2f} руб.")
 
         print("\nКурсы валют:")
-        for currency, rate in result.get('currency_rates', {}).items():
+        for currency, rate in result.get("currency_rates", {}).items():
             print(f"  - {currency}: {rate:.2f}")
 
         print("\nЦены акций:")
-        for stock, price in result.get('stock_prices', {}).items():
+        for stock, price in result.get("stock_prices", {}).items():
             print(f"  - {stock}: {price:.2f} $")
 
     except Exception as e:
@@ -47,7 +47,7 @@ def display_financial_overview():
 
 
 def run_search():
-    """Запуск поиска транзакций"""
+    """Запуск поиска транзакций."""
     try:
         query = input("\nВведите поисковый запрос: ").strip()
         if not query:
@@ -75,7 +75,7 @@ def run_search():
 
 
 def run_phone_search():
-    """Поиск транзакций с телефонными номерами"""
+    """Поиск транзакций с телефонными номерами."""
     try:
         results = views.search_by_phone()
 
@@ -98,15 +98,17 @@ def run_phone_search():
 
 
 def run_category_report():
-    """Запуск отчета по категории"""
+    """Запуск отчета по категории."""
     try:
-        category = input("\nВведите категорию для анализа: ").strip()
+        category = input("\nВведите категориарию для анализа: ").strip()
         if not category:
             print("Категория не может быть пустой")
             return
 
-        date_input = input("Введите дату (YYYY-MM-DD HH:MM:SS) или нажмите Enter для текущей даты: ").strip()
-        date = date_input if date_input else datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        date_input = input(
+            "Введите дату (YYYY-MM-DD HH:MM:SS) или нажмите Enter для текущей даты: "
+        ).strip()
+        date = date_input if date_input else datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         df = utils.load_transactions()
         result = reports.spending_by_category(df, category, date)
@@ -126,7 +128,7 @@ def run_category_report():
 
 
 def run_cashback_analysis():
-    """Анализ выгодных категорий кешбэка"""
+    """Анализ выгодных категорий кешбэка."""
     try:
         year = int(input("\nВведите год для анализа: "))
         month = int(input("Введите месяц для анализа (1-12): "))
@@ -136,7 +138,7 @@ def run_cashback_analysis():
             return
 
         df = utils.load_transactions()
-        transactions = df.to_dict('records')
+        transactions = df.to_dict("records")
 
         result = services.get_profitable_cashback_categories(year, month, transactions)
 
@@ -157,7 +159,7 @@ def run_cashback_analysis():
 
 
 def main():
-    """Главная функция приложения"""
+    """Главная функция приложения."""
     while True:
         print("\n" + "=" * 50)
         print("АНАЛИЗ ФИНАНСОВЫХ ОПЕРАЦИЙ")
