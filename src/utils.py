@@ -2,6 +2,7 @@ import pandas as pd
 import json
 import os
 from datetime import datetime, timedelta
+from typing import Optional
 
 def load_transactions() -> pd.DataFrame:
     """Загрузка данных из Excel-файла"""
@@ -15,7 +16,7 @@ def get_user_settings() -> dict:
     """Загрузка пользовательских настроек"""
     current_dir = os.path.dirname(__file__)
     settings_path = os.path.join(current_dir, '..', 'user_settings.json')
-    with open(settings_path, 'r') as f:
+    with open(settings_path, 'r', encoding='utf-8') as f:
         return json.load(f)
 
 def filter_data_by_date(df: pd.DataFrame, date: str) -> pd.DataFrame:
@@ -24,3 +25,8 @@ def filter_data_by_date(df: pd.DataFrame, date: str) -> pd.DataFrame:
     start_date = date_obj.replace(day=1)
     mask = (df['Дата'] >= start_date) & (df['Дата'] <= date_obj)
     return df.loc[mask]
+
+def convert_date_format(date_str: str, from_format: str, to_format: str) -> str:
+    """Конвертация формата даты"""
+    date_obj = datetime.strptime(date_str, from_format)
+    return date_obj.strftime(to_format)
